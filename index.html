@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Stylish Fonts</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+            background: var(--tg-theme-bg-color, #ffffff);
+            color: var(--tg-theme-text-color, #000000);
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #000000 0%, #ffffff 100%);
+            padding: 16px;
+            text-align: center;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .container {
+            padding: 16px;
+        }
+
+        .input-box {
+            background: var(--tg-theme-secondary-bg-color, #f5f5f5);
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 16px;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 80px;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 15px;
+            resize: vertical;
+            background: var(--tg-theme-bg-color, #ffffff);
+            color: var(--tg-theme-text-color, #000000);
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #7f7f7f;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+            overflow-x: auto;
+        }
+
+        .tab {
+            padding: 8px 16px;
+            border-radius: 16px;
+            background: var(--tg-theme-secondary-bg-color, #f5f5f5);
+            border: none;
+            cursor: pointer;
+            white-space: nowrap;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .tab.active {
+            background: #919191;
+            color: white;
+        }
+
+        .fonts-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .font-item {
+            background: var(--tg-theme-secondary-bg-color, #f5f5f5);
+            border-radius: 10px;
+            padding: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .font-item:active {
+            transform: scale(0.98);
+        }
+
+        .font-item.premium {
+            border: 1.5px solid #ffd700;
+        }
+
+        .font-item.locked {
+            opacity: 0.6;
+        }
+
+        .font-label {
+            font-size: 11px;
+            color: #999;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .premium-badge {
+            background: linear-gradient(135deg, #ffd700, #ffed4e);
+            color: #000;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 10px;
+            font-weight: 600;
+        }
+
+        .font-text {
+            font-size: 16px;
+            word-break: break-word;
+        }
+
+        .copy-btn {
+            position: absolute;
+            bottom: 8px;
+            right: 8px;
+            background: #000000;
+            color: white;
+            border: none;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+        .unlock-btn {
+            width: 100%;
+            background: linear-gradient(135deg, #ffd700, #ffed4e);
+            color: #000;
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #000;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 20px;
+            font-size: 14px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            z-index: 1000;
+        }
+
+        .toast.show {
+            opacity: 0.9;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>✨ Stylish Fonts</h1>
+    </div>
+
+    <div class="container">
+        <div class="input-box">
+            <textarea id="inputText" placeholder="Type your text here...">Hello World</textarea>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('free')">Free</button>
+            <button class="tab" onclick="switchTab('premium')">Premium</button>
+        </div>
+
+        <div id="fontsList" class="fonts-list"></div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+        tg.enableClosingConfirmation();
+
+        // Get user data from Telegram
+        const userId = tg.initDataUnsafe?.user?.id || null;
+        let isPremiumUser = false;
+
+        // Font definitions
+        const FONTS = {
+            // Free Fonts
+            bold_serif: {
+                name: "Bold Serif",
+                premium: false,
+                map: "𝐀𝐁𝐂𝐃𝐄𝐅𝐆𝐇𝐈𝐉𝐊𝐋𝐌𝐍𝐎𝐏𝐐𝐑𝐒𝐓𝐔𝐕𝐖𝐗𝐘𝐙𝐚𝐛𝐜𝐝𝐞𝐟𝐠𝐡𝐢𝐣𝐤𝐥𝐦𝐧𝐨𝐩𝐪𝐫𝐬𝐭𝐮𝐯𝐰𝐱𝐲𝐳𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗"
+            },
+            italic: {
+                name: "Italic",
+                premium: false,
+                map: "𝘈𝘉𝘊𝘋𝘌𝘍𝘎𝘏𝘐𝘑𝘒𝘓𝘔𝘕𝘖𝘗𝘘𝘙𝘚𝘛𝘜𝘝𝘞𝘟𝘠𝘡𝘢𝘣𝘤𝘥𝘦𝘧𝘨𝘩𝘪𝘫𝘬𝘭𝘮𝘯𝘰𝘱𝘲𝘳𝘴𝘵𝘶𝘷𝘸𝘹𝘺𝘻0123456789"
+            },
+            bold_italic: {
+                name: "Bold Italic",
+                premium: false,
+                map: "𝑨𝑩𝑪𝑫𝑬𝑭𝑮𝑯𝑰𝑱𝑲𝑳𝑴𝑵𝑶𝑷𝑸𝑹𝑺𝑻𝑼𝑽𝑾𝑿𝒀𝒁𝒂𝒃𝒄𝒅𝒆𝒇𝒈𝒉𝒊𝒋𝒌𝒍𝒎𝒏𝒐𝒑𝒒𝒓𝒔𝒕𝒖𝒗𝒘𝒙𝒚𝒛0123456789"
+            },
+            script: {
+                name: "Script",
+                premium: false,
+                map: "𝓐𝓑𝓒𝓓𝓔𝓕𝓖𝓗𝓘𝓙𝓚𝓛𝓜𝓝𝓞𝓟𝓠𝓡𝓢𝓣𝓤𝓥𝓦𝓧𝓨𝓩𝓪𝓫𝓬𝓭𝓮𝓯𝓰𝓱𝓲𝓳𝓴𝓵𝓶𝓷𝓸𝓹𝓺𝓻𝓼𝓽𝓾𝓿𝔀𝔁𝔂𝔃0123456789"
+            },
+            double_struck: {
+                name: "Double Struck",
+                premium: false,
+                map: "𝔸𝔹ℂ𝔻𝔼𝔽𝔾ℍ𝕀𝕁𝕂𝕃𝕄ℕ𝕆ℙℚℝ𝕊𝕋𝕌𝕍𝕎𝕏𝕐ℤ𝕒𝕓𝕔𝕕𝕖𝕗𝕘𝕙𝕚𝕛𝕜𝕝𝕞𝕟𝕠𝕡𝕢𝕣𝕤𝕥𝕦𝕧𝕨𝕩𝕪𝕫𝟘𝟙𝟚𝟛𝟜𝟝𝟞𝟟𝟠𝟡"
+            },
+            monospace: {
+                name: "Monospace",
+                premium: false,
+                map: "𝙰𝙱𝙲𝙳𝙴𝙵𝙶𝙷𝙸𝙹𝙺𝙻𝙼𝙽𝙾𝙿𝚀𝚁𝚂𝚃𝚄𝚅𝚆𝚇𝚈𝚉𝚊𝚋𝚌𝚍𝚎𝚏𝚐𝚑𝚒𝚓𝚔𝚕𝚖𝚗𝚘𝚙𝚚𝚛𝚜𝚝𝚞𝚟𝚠𝚡𝚢𝚣𝟶𝟷𝟸𝟹𝟺𝟻𝟼𝟽𝟾𝟿"
+            },
+            sans_serif: {
+                name: "Sans Serif",
+                premium: false,
+                map: "𝖠𝖡𝖢𝖣𝖤𝖥𝖦𝖧𝖨𝖩𝖪𝖫𝖬𝖭𝖮𝖯𝖰𝖱𝖲𝖳𝖴𝖵𝖶𝖷𝖸𝖹𝖺𝖻𝖼𝖽𝖾𝖿𝗀𝗁𝗂𝗃𝗄𝗅𝗆𝗇𝗈𝗉𝗊𝗋𝗌𝗍𝗎𝗏𝗐𝗑𝗒𝗓𝟢𝟣𝟤𝟥𝟦𝟧𝟨𝟩𝟪𝟫"
+            },
+            bold_sans: {
+                name: "Bold Sans",
+                premium: false,
+                map: "𝗔𝗕𝗖𝗗𝗘𝗙𝗚𝗛𝗜𝗝𝗞𝗟𝗠𝗡𝗢𝗣𝗤𝗥𝗦𝗧𝗨𝗩𝗪𝗫𝗬𝗭𝗮𝗯𝗰𝗱𝗲𝗳𝗴𝗵𝗶𝗷𝗸𝗹𝗺𝗻𝗼𝗽𝗾𝗿𝘀𝘁𝘂𝘃𝘄𝘅𝘆𝘇𝟬𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵"
+            },
+            squared: {
+                name: "Squared",
+                premium: false,
+                map: "🄰🄱🄲🄳🄴🄵🄶🄷🄸🄹🄺🄻🄼🄽🄾🄿🅀🅁🅂🅃🅄🅅🅆🅇🅈🅉🄰🄱🄲🄳🄴🄵🄶🄷🄸🄹🄺🄻🄼🄽🄾🄿🅀🅁🅂🅃🅄🅅🅆🅇🅈🅉0123456789"
+            },
+            circled: {
+                name: "Circled",
+                premium: false,
+                map: "ⒶⒷⒸⒹⒺⒻⒼⒽⒾⒿⓀⓁⓂⓃⓄⓅⓆⓇⓈⓉⓊⓋⓌⓍⓎⓏⓐⓑⓒⓓⓔⓕⓖⓗⓘⓙⓚⓛⓜⓝⓞⓟⓠⓡⓢⓣⓤⓥⓦⓧⓨⓩ⓪①②③④⑤⑥⑦⑧⑨"
+            },
+            inverted: {
+                name: "Inverted",
+                premium: false,
+                map: "∀qƆpƎℲפHIſʞ˥WNOԀQɹS┴∩ΛMX⅄Zɐqɔpǝɟƃɥᴉɾʞlɯuodbɹsʇnʌʍxʎz0ƖᄅƐㄣϛ9ㄥ86"
+            },
+            small_caps: {
+                name: "Small Caps",
+                premium: false,
+                map: "ᴀʙᴄᴅᴇғɢʜɪᴊᴋʟᴍɴᴏᴘǫʀsᴛᴜᴠᴡxʏᴢᴀʙᴄᴅᴇғɢʜɪᴊᴋʟᴍɴᴏᴘǫʀsᴛᴜᴠᴡxʏᴢ0123456789"
+            },
+            underline: {
+                name: "Underline",
+                premium: false,
+                map: "A̲B̲C̲D̲E̲F̲G̲H̲I̲J̲K̲L̲M̲N̲O̲P̲Q̲R̲S̲T̲U̲V̲W̲X̲Y̲Z̲a̲b̲c̲d̲e̲f̲g̲h̲i̲j̲k̲l̲m̲n̲o̲p̲q̲r̲s̲t̲u̲v̲w̲x̲y̲z̲0̲1̲2̲3̲4̲5̲6̲7̲8̲9̲"
+            },
+            
+            // Premium Fonts
+            fancy_script: {
+                name: "Fancy Script",
+                premium: true,
+                map: "𝒜ℬ𝒞𝒟ℰℱ𝒢ℋℐ𝒥𝒦ℒℳ𝒩𝒪𝒫𝒬ℛ𝒮𝒯𝒰𝒱𝒲𝒳𝒴𝒵𝒶𝒷𝒸𝒹ℯ𝒻ℊ𝒽𝒾𝒿𝓀𝓁𝓂𝓃ℴ𝓅𝓆𝓇𝓈𝓉𝓊𝓋𝓌𝓍𝓎𝓏0123456789"
+            },
+            gothic: {
+                name: "Gothic",
+                premium: true,
+                map: "𝔄𝔅ℭ𝔇𝔈𝔉𝔊ℌℑ𝔍𝔎𝔏𝔐𝔑𝔒𝔓𝔔ℜ𝔖𝔗𝔘𝔙𝔚𝔛𝔜ℨ𝔞𝔟𝔠𝔡𝔢𝔣𝔤𝔥𝔦𝔧𝔨𝔩𝔪𝔫𝔬𝔭𝔮𝔯𝔰𝔱𝔲𝔳𝔴𝔵𝔶𝔷0123456789"
+            },
+            bold_gothic: {
+                name: "Bold Gothic",
+                premium: true,
+                map: "𝕬𝕭𝕮𝕯𝕰𝕱𝕲𝕳𝕴𝕵𝕶𝕷𝕸𝕹𝕺𝕻𝕼𝕽𝕾𝕿𝖀𝖁𝖂𝖃𝖄𝖅𝖆𝖇𝖈𝖉𝖊𝖋𝖌𝖍𝖎𝖏𝖐𝖑𝖒𝖓𝖔𝖕𝖖𝖗𝖘𝖙𝖚𝖛𝖜𝖝𝖞𝖟0123456789"
+            },
+            wide_text: {
+                name: "Wide Text",
+                premium: true,
+                map: "ＡＢＣＤＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴＵＶＷＸＹＺａｂｃｄｅｆｇｈｉｊｋｌｍｎｏｐｑｒｓｔｕｖｗｘｙｚ０１２３４５６７８９"
+            },
+            cursive_fancy: {
+                name: "Cursive Fancy",
+                premium: true,
+                map: "𝓐𝓑𝓒𝓓𝓔𝓕𝓖𝓗𝓘𝓙𝓚𝓛𝓜𝓝𝓞𝓟𝓠𝓡𝓢𝓣𝓤𝓥𝓦𝓧𝓨𝓩𝓪𝓫𝓬𝓭𝓮𝓯𝓰𝓱𝓲𝓳𝓴𝓵𝓶𝓷𝓸𝓹𝓺𝓻𝓼𝓽𝓾𝓿𝔀𝔁𝔂𝔃0123456789"
+            },
+            bubble: {
+                name: "Bubble",
+                premium: true,
+                map: "🅐🅑🅒🅓🅔🅕🅖🅗🅘🅙🅚🅛🅜🅝🅞🅟🅠🅡🅢🅣🅤🅥🅦🅧🅨🅩🅐🅑🅒🅓🅔🅕🅖🅗🅘🅙🅚🅛🅜🅝🅞🅟🅠🅡🅢🅣🅤🅥🅦🅧🅨🅩0123456789"
+            },
+            medieval: {
+                name: "Medieval",
+                premium: true,
+                map: "𝔄𝔅ℭ𝔇𝔈𝔉𝔊ℌℑ𝔍𝔎𝔏𝔐𝔑𝔒𝔓𝔔ℜ𝔖𝔗𝔘𝔙𝔚𝔛𝔜ℨ𝔞𝔟𝔠𝔡𝔢𝔣𝔤𝔥𝔦𝔧𝔨𝔩𝔪𝔫𝔬𝔭𝔮𝔯𝔰𝔱𝔲𝔳𝔴𝔵𝔶𝔷0123456789"
+            }
+        };
+
+        let currentTab = 'free';
+        let currentText = 'Hello World';
+
+        // Check premium status from bot
+        function checkPremiumStatus() {
+            tg.sendData(JSON.stringify({
+                action: 'check_premium',
+                user_id: userId
+            }));
+        }
+
+        // Handle response from bot
+        tg.onEvent('web_app_data_received', function(data) {
+            const response = JSON.parse(data);
+            if (response.is_premium !== undefined) {
+                isPremiumUser = response.is_premium;
+                renderFonts();
+            }
+        });
+
+        // Convert text to font
+        function convertToFont(text, fontKey) {
+            const normal = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+            const fontChars = FONTS[fontKey].map;
+            let result = "";
+            
+            for (let char of text) {
+                const idx = normal.indexOf(char);
+                if (idx !== -1 && idx < fontChars.length) {
+                    result += fontChars[idx];
+                } else {
+                    result += char;
+                }
+            }
+            
+            return result;
+        }
+
+        // Switch tab
+        function switchTab(tab) {
+            currentTab = tab;
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            renderFonts();
+        }
+
+        // Render fonts
+        function renderFonts() {
+            const fontsList = document.getElementById('fontsList');
+            fontsList.innerHTML = '';
+
+            const filteredFonts = Object.entries(FONTS).filter(([key, font]) => 
+                font.premium === (currentTab === 'premium')
+            );
+
+            if (filteredFonts.length === 0) {
+                fontsList.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">🎨</div>
+                        <div>No fonts available</div>
+                    </div>
+                `;
+                return;
+            }
+
+            filteredFonts.forEach(([key, font]) => {
+                const isLocked = font.premium && !isPremiumUser;
+                const converted = convertToFont(currentText, key);
+                
+                const fontItem = document.createElement('div');
+                fontItem.className = `font-item ${font.premium ? 'premium' : ''} ${isLocked ? 'locked' : ''}`;
+                
+                fontItem.innerHTML = `
+                    <div class="font-label">
+                        <span>${font.name}</span>
+                        ${font.premium ? '<span class="premium-badge">⭐ PREMIUM</span>' : ''}
+                    </div>
+                    <div class="font-text">${converted}</div>
+                    ${!isLocked ? '<button class="copy-btn" onclick="copyText(event, \'' + key + '\')">Copy</button>' : ''}
+                `;
+
+                if (isLocked) {
+                    fontItem.onclick = () => unlockPremium();
+                }
+
+                fontsList.appendChild(fontItem);
+            });
+
+            // Add unlock button for premium tab if not premium user
+            if (currentTab === 'premium' && !isPremiumUser) {
+                const unlockBtn = document.createElement('button');
+                unlockBtn.className = 'unlock-btn';
+                unlockBtn.innerHTML = '⭐ Unlock All Premium Fonts for 10 Stars';
+                unlockBtn.onclick = unlockPremium;
+                fontsList.appendChild(unlockBtn);
+            }
+        }
+
+        // Copy text
+        function copyText(event, fontKey) {
+            event.stopPropagation();
+            const converted = convertToFont(currentText, fontKey);
+            
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(converted).then(() => {
+                    showToast('✅ Copied to clipboard!');
+                });
+            } else {
+                showToast('✅ Text: ' + converted);
+            }
+        }
+
+        // Unlock premium
+        function unlockPremium() {
+            tg.sendData(JSON.stringify({
+                action: 'buy_premium',
+                user_id: userId
+            }));
+            showToast('🌟 Opening payment...');
+        }
+
+        // Show toast
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2000);
+        }
+
+        // Input event
+        document.getElementById('inputText').addEventListener('input', (e) => {
+            currentText = e.target.value || 'Hello World';
+            renderFonts();
+        });
+
+        // Initialize
+        checkPremiumStatus();
+        renderFonts();
+
+        // Send ready event to bot
+        tg.ready();
+    </script>
+</body>
+</html>
